@@ -13,3 +13,16 @@
 @@ -0,0 +1,2 @@
 +# Enable U280 as 'beta' device (required as of Vivado 2024.2)
 +enable_beta_device xcu280*
+--- /tools/Xilinx/2025.2/Vivado/bin/rdiArgs.sh.orig	2026-05-04 14:54:29.424019719 +0000
++++ /tools/Xilinx/2025.2/Vivado/bin/rdiArgs.sh	2026-05-04 14:55:22.610394125 +0000
+@@ -56,6 +56,10 @@
+ 
+ RDI_EXEC_COMMANDS() {
+   if [ -f $RDI_PROG ]; then
++    # Apply workaround for crashes in FlexLM license manager in Ubuntu 22.04
++    # See: https://community.revenera.com/s/question/0D5PL00000NwuKu0AJ/issues-when-running-xilinx-tools-or-other-vendor-tools-in-docker-environment
++    # See: https://adaptivesupport.amd.com/s/question/0D54U00005Sgst2SAB/failed-batch-mode-execution-in-linux-docker-running-under-windows-host?language=en_US
++    ld.so --preload /lib/x86_64-linux-gnu/libudev.so.1 \
+     "$RDI_PROG" "$@"
+   fi
+   return
