@@ -154,6 +154,7 @@ RUN \
     libpng16-16 \
     libsmbios-c2 \
     libx11-6 \
+    libyaml-dev \
     make \
     pax-utils \
     rsync \
