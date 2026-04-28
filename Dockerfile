@@ -196,6 +196,7 @@ ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
 RUN uv pip install --no-cache \
     click \
+    cmake \
     jinja2 \
     pyyaml \
     pyyaml-include \
