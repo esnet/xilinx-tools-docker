@@ -10,24 +10,28 @@ RUN \
   sed -i -re 's|(http://)([^/]+.*)/|\1linux.mirrors.es.net/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
 
 # Install packages required for running the vivado installer
-RUN \
-  ln -fs /usr/share/zoneinfo/UTC /etc/localtime && \
-  apt-get update -y && \
-  apt-get upgrade -y && \
-  apt-get install -y --no-install-recommends \
-    ca-certificates \
-    locales \
-    lsb-release \
-    net-tools \
-    patch \
-    unzip \
-    wget \
-    && \
-  apt-get autoclean && \
-  apt-get autoremove && \
-  locale-gen en_US.UTF-8 && \
-  update-locale LANG=en_US.UTF-8 && \
-  rm -rf /var/lib/apt/lists/*
+RUN <<EOF
+    set -ex
+    ln -fs /usr/share/zoneinfo/UTC /etc/localtime
+    apt update -y
+    apt upgrade -y
+
+    apt install -y --no-install-recommends \
+      ca-certificates \
+      locales \
+      lsb-release \
+      net-tools \
+      patch \
+      unzip \
+      wget
+
+    locale-gen en_US.UTF-8
+    update-locale LANG=en_US.UTF-8
+
+    apt autoclean
+    apt autoremove
+    rm -rf /var/lib/apt/lists/*
+EOF
 
 # Set up the base address for where installer binaries are stored within ESnet's private network
 #
@@ -48,82 +52,54 @@ ARG VIVADO_UPDATE=""
 ARG VIVADO_INSTALLER_CONFIG="/vivado-installer/install_config_vivado.${VIVADO_VERSION}.txt"
 
 COPY vivado-installer/ /vivado-installer/
-RUN \
-  mkdir -p /vivado-installer/install && \
-  ( \
-    if [ -e /vivado-installer/$VIVADO_INSTALLER ] ; then \
-      tar xf /vivado-installer/$VIVADO_INSTALLER --strip-components=1 -C /vivado-installer/install ; \
-    else \
-      wget -qO- $DISPENSE_BASE_URL/$VIVADO_INSTALLER | tar x --strip-components=1 -C /vivado-installer/install ; \
-    fi \
-  ) && \
-  if [ ! -e ${VIVADO_INSTALLER_CONFIG} ] ; then \
+RUN <<EOF
+    set -ex -o pipefail
+
+    mkdir -p /vivado-installer/install
+    if [ -e /vivado-installer/$VIVADO_INSTALLER ] ; then
+      tar xf /vivado-installer/$VIVADO_INSTALLER --strip-components=1 -C /vivado-installer/install
+    else
+      wget -qO- $DISPENSE_BASE_URL/$VIVADO_INSTALLER | tar x --strip-components=1 -C /vivado-installer/install
+    fi
+
+    if [ ! -e ${VIVADO_INSTALLER_CONFIG} ] ; then
+      _rc=0
+      /vivado-installer/install/xsetup \
+        -p 'Vivado' \
+        -e 'Vivado ML Enterprise' \
+        -b ConfigGen || _rc=$?
+      if [ $_rc -ne 0 ] ; then
+        echo "No installer configuration file was provided.  Generating a default one for you to modify."
+        echo "-------------"
+        cat /root/.Xilinx/install_config.txt
+        echo "-------------"
+        exit 1
+      fi
+    fi
+
     /vivado-installer/install/xsetup \
-      -p 'Vivado' \
-      -e 'Vivado ML Enterprise' \
-      -b ConfigGen && \
-    echo "No installer configuration file was provided.  Generating a default one for you to modify." && \
-    echo "-------------" && \
-    cat /root/.Xilinx/install_config.txt && \
-    echo "-------------" && \
-    exit 1 ; \
-  fi ; \
-  /vivado-installer/install/xsetup \
-    --agree 3rdPartyEULA,XilinxEULA \
-    --batch Install \
-    --config ${VIVADO_INSTALLER_CONFIG} && \
-  rm -r /vivado-installer/install && \
-  mkdir -p /vivado-installer/update && \
-  if [ ! -z "$VIVADO_UPDATE" ] ; then \
-    ( \
-      if [ -e /vivado-installer/$VIVADO_UPDATE ] ; then \
-        tar xf /vivado-installer/$VIVADO_UPDATE --strip-components=1 -C /vivado-installer/update ; \
-      else \
-        wget -qO- $DISPENSE_BASE_URL/$VIVADO_UPDATE | tar x --strip-components=1 -C /vivado-installer/update ; \
-      fi \
-    ) && \
-    /vivado-installer/update/xsetup \
       --agree 3rdPartyEULA,XilinxEULA \
-      --batch Update \
-      --config ${VIVADO_INSTALLER_CONFIG} && \
-    rm -r /vivado-installer/update ; \
-  fi && \
-  rm -rf /vivado-installer
+      --batch Install \
+      --config ${VIVADO_INSTALLER_CONFIG}
+    rm -r /vivado-installer/install
 
-# ONLY REQUIRED FOR Ubuntu 20.04 (focal) but harmless on other distros
-# Hack: replace the stock libudev1 with a newer one from Ubuntu 22.04 (jammy) to avoid segfaults when invoked
-#       from the flexlm license code within Vivado
-RUN \
-  if [ "$(lsb_release --short --release)" = "20.04" ] ; then \
-    wget -q -P /tmp http://linux.mirrors.es.net/ubuntu/pool/main/s/systemd/libudev1_249.11-0ubuntu3_amd64.deb && \
-    dpkg-deb --fsys-tarfile /tmp/libudev1_*.deb | \
-      tar -C /tools/Xilinx/${VIVADO_BASE_VERSION}/Vivado/lib/lnx64.o/Ubuntu/20 --strip-components=4 -xavf - ./usr/lib/x86_64-linux-gnu/ && \
-    rm /tmp/libudev1_*.deb ; \
-  fi
+    if [ ! -z "$VIVADO_UPDATE" ] ; then
+      mkdir -p /vivado-installer/update
+      if [ -e /vivado-installer/$VIVADO_UPDATE ] ; then
+        tar xf /vivado-installer/$VIVADO_UPDATE --strip-components=1 -C /vivado-installer/update
+      else
+        wget -qO- $DISPENSE_BASE_URL/$VIVADO_UPDATE | tar x --strip-components=1 -C /vivado-installer/update
+      fi
 
-# Hack: Install libssl 1.1.1 package from Ubuntu 20.04 (focal) since it is transitively required by the p4bm-vitisnet
-#       executable and is not properly vendored by the Xilinx runtime environment.
-#
-# Ubuntu 20.04/focal  provides libssl 1.1
-# Ubuntu 22.04/jammy  provides libssl 3.3
-#
-# p4bm-vitisnet is dynamically linked against
-#   libthrift-0.11.0.so  (now vendored properly in 22.04)
-#     libssl.so.1.1      (not vendored, pull the old version from Ubuntu 20.04)
-#     libcrypto.so.1.1   (not vendored, pull the old version from Ubuntu 20.04)
-#
-# The libssl .deb package provides both libssl and libcrypto.
-#
-# This is a sketchy hack to grab a deb from a different Ubuntu release by reaching directly into the package mirror's
-# pool and grabbing the .deb directly.  This is how we'll deal with it until Xilinx fixes this issue (again).
+      /vivado-installer/update/xsetup \
+        --agree 3rdPartyEULA,XilinxEULA \
+        --batch Update \
+        --config ${VIVADO_INSTALLER_CONFIG}
+      rm -r /vivado-installer/update
+    fi
 
-RUN \
-  if [ "$(lsb_release --short --release)" = "22.04" ] ; then \
-    wget -q -P /tmp http://linux.mirrors.es.net/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2.24_amd64.deb && \
-    dpkg-deb --fsys-tarfile /tmp/libssl1.*.deb | \
-      tar -C /tools/Xilinx/${VIVADO_BASE_VERSION}/Vivado/lib/lnx64.o/Ubuntu/22 --strip-components=4 -xavf - ./usr/lib/x86_64-linux-gnu/ && \
-    rm /tmp/libssl1.*.deb ; \
-  fi
+    rm -rf /vivado-installer
+EOF
 
 # Apply post-install patches to fix issues found on each OS release
 # Common patches
@@ -131,43 +107,49 @@ RUN \
 #     to have an entire suite of X11 related libraries installed even though we only use vivado in batch/tcl mode.
 #     See: https://support.xilinx.com/s/article/62553?language=en_US
 COPY patches/ /patches
-RUN \
-  if [ -e "/patches/ubuntu-$(lsb_release --short --release)-vivado-${VIVADO_VERSION}-postinstall.patch" ] ; then \
-    patch -p 1 < /patches/ubuntu-$(lsb_release --short --release)-vivado-${VIVADO_VERSION}-postinstall.patch ; \
-  fi ; \
-  if [ -e "/patches/vivado-${VIVADO_VERSION}-postinstall.patch" ] ; then \
-    patch -p 1 < /patches/vivado-${VIVADO_VERSION}-postinstall.patch ; \
-  fi
+RUN <<EOF
+    set -ex
+
+    if [ -e "/patches/ubuntu-$(lsb_release --short --release)-vivado-${VIVADO_VERSION}-postinstall.patch" ] ; then
+      patch -p 1 < /patches/ubuntu-$(lsb_release --short --release)-vivado-${VIVADO_VERSION}-postinstall.patch
+    fi
+
+    if [ -e "/patches/vivado-${VIVADO_VERSION}-postinstall.patch" ] ; then
+      patch -p 1 < /patches/vivado-${VIVADO_VERSION}-postinstall.patch
+    fi
+EOF
 
 # Install specific packages required by esnet-smartnic build
-RUN \
-  apt-get update -y && \
-  apt-get upgrade -y && \
-  apt-get install -y --no-install-recommends \
-    build-essential \
-    git \
-    jq \
-    less \
-    libconfig-dev \
-    libpci-dev \
-    libpixman-1-0 \
-    libpng16-16 \
-    libsmbios-c2 \
-    libx11-6 \
-    libyaml-dev \
-    make \
-    pax-utils \
-    rsync \
-    tcpdump \
-    tshark \
-    vim-tiny \
-    wireshark-common \
-    zip \
-    zstd \
-    && \
-  apt-get autoclean && \
-  apt-get autoremove && \
-  rm -rf /var/lib/apt/lists/*
+RUN <<EOF
+    set -ex
+    apt update -y
+
+    apt install -y --no-install-recommends \
+      build-essential \
+      git \
+      jq \
+      less \
+      libconfig-dev \
+      libpci-dev \
+      libpixman-1-0 \
+      libpng16-16 \
+      libsmbios-c2 \
+      libx11-6 \
+      libyaml-dev \
+      make \
+      pax-utils \
+      rsync \
+      tcpdump \
+      tshark \
+      vim-tiny \
+      wireshark-common \
+      zip \
+      zstd
+
+    apt autoclean
+    apt autoremove
+    rm -rf /var/lib/apt/lists/*
+EOF
 
 # Setup a Python virtualenv for managing Python-based build tools/libraries
 # separately from system packages.
