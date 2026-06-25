@@ -43,10 +43,10 @@ ARG DISPENSE_BASE_URL="https://dispense.es.net/Linux/xilinx"
 
 # Install the Xilinx Vivado tools and updates in headless mode
 # ENV var to help users to find the version of vivado that has been installed in this container
-ENV VIVADO_BASE_VERSION=2025.2
+ENV VIVADO_BASE_VERSION=2026.1
 ENV VIVADO_VERSION=${VIVADO_BASE_VERSION}
 # Xilinx installer tar file originally from: https://www.xilinx.com/support/download.html
-ARG VIVADO_INSTALLER="FPGAs_AdaptiveSoCs_Unified_SDI_${VIVADO_VERSION}_1114_2157.tar"
+ARG VIVADO_INSTALLER="FPGAs_AdaptiveSoCs_Unified_SDI_${VIVADO_VERSION}_0616_1700.tar"
 ARG VIVADO_UPDATE=""
 # Installer config file
 ARG VIVADO_INSTALLER_CONFIG="/vivado-installer/install_config_vivado.${VIVADO_VERSION}.txt"
@@ -66,7 +66,7 @@ RUN <<EOF
       _rc=0
       /vivado-installer/install/xsetup \
         -p 'Vivado' \
-        -e 'Vivado ML Enterprise' \
+        -e 'Vivado Design Suite' \
         -b ConfigGen || _rc=$?
       if [ $_rc -ne 0 ] ; then
         echo "No installer configuration file was provided.  Generating a default one for you to modify."

@@ -1,5 +1,5 @@
---- /tools/Xilinx/2025.2/Vivado/lib/scripts/rdi/features/base/base.tcl.orig	2025-06-10 14:40:55.622295698 +0000
-+++ /tools/Xilinx/2025.2/Vivado/lib/scripts/rdi/features/base/base.tcl	2025-06-10 14:41:56.501448344 +0000
+--- /tools/Xilinx/2026.1/Vivado/lib/scripts/rdi/features/base/base.tcl.orig	2025-06-10 14:40:55.622295698 +0000
++++ /tools/Xilinx/2026.1/Vivado/lib/scripts/rdi/features/base/base.tcl	2025-06-10 14:41:56.501448344 +0000
 @@ -38,6 +38,6 @@
  rdi::disable_console
  
@@ -8,13 +8,13 @@
 +#rdi::x11_workaround
  
  
---- /tools/Xilinx/2025.2/Vivado/scripts/Vivado_init.tcl.orig	1970-01-01 00:00:00.000000000 +0000
-+++ /tools/Xilinx/2025.2/Vivado/scripts/Vivado_init.tcl	2025-06-10 14:56:44.269139130 +0000
+--- /tools/Xilinx/2026.1/Vivado/scripts/Vivado_init.tcl.orig	1970-01-01 00:00:00.000000000 +0000
++++ /tools/Xilinx/2026.1/Vivado/scripts/Vivado_init.tcl	2025-06-10 14:56:44.269139130 +0000
 @@ -0,0 +1,2 @@
 +# Enable U280 as 'beta' device (required as of Vivado 2024.2)
 +enable_beta_device xcu280*
---- /tools/Xilinx/2025.2/Vivado/bin/rdiArgs.sh.orig	2026-05-04 14:54:29.424019719 +0000
-+++ /tools/Xilinx/2025.2/Vivado/bin/rdiArgs.sh	2026-05-04 14:55:22.610394125 +0000
+--- /tools/Xilinx/2026.1/Vivado/bin/rdiArgs.sh.orig	2026-05-04 14:54:29.424019719 +0000
++++ /tools/Xilinx/2026.1/Vivado/bin/rdiArgs.sh	2026-05-04 14:55:22.610394125 +0000
 @@ -56,6 +56,10 @@
  
  RDI_EXEC_COMMANDS() {
