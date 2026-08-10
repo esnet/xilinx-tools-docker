@@ -55,12 +55,15 @@ COPY vivado-installer/ /vivado-installer/
 RUN <<EOF
     set -ex -o pipefail
 
+    df -h
     mkdir -p /vivado-installer/install
     if [ -e /vivado-installer/$VIVADO_INSTALLER ] ; then
       tar xf /vivado-installer/$VIVADO_INSTALLER --strip-components=1 -C /vivado-installer/install
     else
       wget -qO- $DISPENSE_BASE_URL/$VIVADO_INSTALLER | tar x --strip-components=1 -C /vivado-installer/install
     fi
+    df -h
+    du -bs /vivado-installer/install
 
     if [ ! -e ${VIVADO_INSTALLER_CONFIG} ] ; then
       _rc=0
