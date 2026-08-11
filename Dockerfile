@@ -18,6 +18,7 @@ RUN <<EOF
 
     apt install -y --no-install-recommends \
       ca-certificates \
+      file \
       locales \
       lsb-release \
       net-tools \
