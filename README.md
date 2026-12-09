@@ -34,10 +34,10 @@ at smartnic@es.net.
 Download the Xilinx Vivado Installer
 ------------------------------------
 
-* Open a web browser to this page: https://www.amd.com/en/support/downloads/adaptive-socs-and-fpgas/development-tools/2026-1.html
-* Under the `Unified Installer for FPGA & Adaptive SoC Tools - 2026.1 - Jun 23, 2026` section
-  * Download `AMD Unified Installer for FPGAs & Adaptive SoCs 2026.1 SFD`
-  * Save the file as exactly: `FPGAs_AdaptiveSoCs_Unified_SDI_2026.1_0616_1700.tar`
+* Open a web browser to this page: https://www.amd.com/en/support/downloads/adaptive-socs-and-fpgas/development-tools/2026-2.html
+* Under the `Unified Installer for FPGA & Adaptive SoC Tools - 2026.2 - Nov 16, 2026` section
+  * Download `AMD Unified Installer for FPGAs & Adaptive SoCs 2026.2 SFD`
+  * Save the file as exactly: `FPGAs_AdaptiveSoCs_Unified_SDI_2026.2_1109_1430.tar`
 * Move the files into the `vivado-installer` directory in this repo
 
 ```
@@ -47,19 +47,19 @@ $ tree
 ├── entrypoint.sh
 ├── LICENSE.md
 ├── patches
-│   └── vivado-2026.1-postinstall.patch
+│   └── vivado-2026.2-postinstall.patch
 ├── README.md
 └── vivado-installer
-    ├── install_config_vivado.2026.1.txt
-    └── FPGAs_AdaptiveSoCs_Unified_SDI_2026.1_0616_1700.tar   <--------- put the base installer here
+    ├── install_config_vivado.2026.2.txt
+    └── FPGAs_AdaptiveSoCs_Unified_SDI_2026.2_1109_1430.tar   <--------- put the base installer here
 ```
 
 Building the xilinx-tools-docker container
 ------------------------------------------
 
 ```
-docker build --pull -t xilinx-tools-docker:v2026.1-latest .
+docker build --pull -t xilinx-tools-docker:v2026.2-latest .
 docker image ls
 ```
 
-You should see an image called `xilinx-tools-docker` with tag `v2026.1-latest`.
+You should see an image called `xilinx-tools-docker` with tag `v2026.2-latest`.
