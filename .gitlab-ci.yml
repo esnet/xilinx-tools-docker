@@ -21,7 +21,7 @@ build:
     PUBLISH_TAG: $CI_REGISTRY_IMAGE:$CI_PIPELINE_ID-g$CI_COMMIT_SHORT_SHA
   script:
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker build --pull -t $PUBLISH_TAG$TAG_SUFFIX .
+    - docker build --no-cache --pull -t $PUBLISH_TAG$TAG_SUFFIX .
     # push using a more user friendly name for other repo users of this image
     - docker push $PUBLISH_TAG$TAG_SUFFIX
     # Capture the published tag for downstream CI jobs
